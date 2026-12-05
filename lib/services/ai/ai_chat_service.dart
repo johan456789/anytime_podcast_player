@@ -14,6 +14,10 @@ abstract class AiChatService {
   /// for that.
   Stream<String> send(AiChatRequest request);
 
+  /// Whether the service can answer questions right now. When false the UI
+  /// asks the user to configure an AI provider instead of offering the chat.
+  bool get isAvailable => true;
+
   /// Aborts any in-flight request so the provider stops generating. The
   /// default implementation does nothing for services without cancellable
   /// requests.

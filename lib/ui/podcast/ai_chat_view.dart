@@ -3,6 +3,7 @@ import 'package:anytime/bloc/podcast/audio_bloc.dart';
 import 'package:anytime/entities/ai_chat.dart';
 import 'package:anytime/l10n/L.dart';
 import 'package:anytime/state/transcript_state_event.dart';
+import 'package:anytime/ui/settings/ai_chat.dart';
 import 'package:anytime/ui/widgets/decorated_icon_button.dart';
 import 'package:anytime/ui/widgets/markdown_spans.dart';
 import 'package:anytime/ui/widgets/platform_progress_indicator.dart';
@@ -117,6 +118,10 @@ class _AiChatViewState extends State<AiChatView> {
   Widget _buildChat(BuildContext context) {
     final aiChatBloc = Provider.of<AiChatBloc>(context);
 
+    if (!aiChatBloc.isAvailable) {
+      return _buildSetup(context);
+    }
+
     return StreamBuilder<AiChatState>(
         stream: aiChatBloc.state,
         builder: (context, snapshot) {
@@ -177,6 +182,79 @@ class _AiChatViewState extends State<AiChatView> {
           _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
         }
       });
+    }
+  }
+
+  /// Shown instead of the chat when no AI provider is configured, so the
+  /// user sets one up before asking anything.
+  Widget _buildSetup(BuildContext context) {
+    final theme = Theme.of(context);
+    final l = L.of(context)!;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return SingleChildScrollView(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Padding(
+              padding: const EdgeInsets.all(24.0),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.key_rounded,
+                    size: 40.0,
+                    color: theme.colorScheme.secondary,
+                  ),
+                  const Padding(padding: EdgeInsets.only(top: 12.0)),
+                  Text(
+                    l.ask_ai_setup_title,
+                    style: theme.textTheme.titleLarge,
+                    textAlign: TextAlign.center,
+                  ),
+                  const Padding(padding: EdgeInsets.only(top: 8.0)),
+                  Text(
+                    l.ask_ai_setup_subtitle,
+                    style: theme.textTheme.titleSmall!.copyWith(color: theme.disabledColor),
+                    textAlign: TextAlign.center,
+                  ),
+                  const Padding(padding: EdgeInsets.only(top: 24.0)),
+                  FilledButton.icon(
+                    icon: const Icon(Icons.settings_outlined),
+                    label: Text(l.ask_ai_setup_button),
+                    onPressed: _openAiSettings,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _openAiSettings() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        fullscreenDialog: true,
+        settings: const RouteSettings(name: 'aichatsettings'),
+        builder: (context) => Scaffold(
+          appBar: AppBar(
+            elevation: 0.0,
+            title: Text(L.of(context)!.settings_ai_chat_divider_label),
+          ),
+          body: const SingleChildScrollView(
+            padding: EdgeInsets.only(top: 8.0),
+            child: AiChatSettingsWidget(),
+          ),
+        ),
+      ),
+    );
+
+    /// The provider may have been configured while the settings were open.
+    if (mounted) {
+      setState(() {});
     }
   }
 
@@ -416,7 +494,8 @@ class _AssistantMessageBubble extends StatelessWidget {
           children: [
             Text.rich(
               TextSpan(
-                children: _buildSpans(message.text.isEmpty && message.error ? l.ask_ai_error_label : message.text, baseStyle),
+                children:
+                    _buildSpans(message.text.isEmpty && message.error ? l.ask_ai_error_label : message.text, baseStyle),
               ),
               style: baseStyle,
             ),

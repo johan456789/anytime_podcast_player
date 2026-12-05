@@ -108,6 +108,9 @@ class AiChatBloc extends Bloc {
     });
   }
 
+  /// Whether the assistant can answer; false until an AI provider is set up.
+  bool get isAvailable => aiChatService.isAvailable;
+
   /// Sends the user's question to the assistant and streams the reply.
   /// Returns false when the question was not accepted (empty input, no
   /// transcript or a reply already in progress) so callers can keep the
@@ -117,7 +120,7 @@ class AiChatBloc extends Bloc {
     final episode = playbackSource.currentEpisode;
     final lines = episode?.transcript?.subtitles ?? const <Subtitle>[];
 
-    if (text.isEmpty || lines.isEmpty || _state.value.busy) {
+    if (text.isEmpty || lines.isEmpty || _state.value.busy || !isAvailable) {
       return false;
     }
 

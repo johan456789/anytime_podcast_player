@@ -1217,6 +1217,36 @@ class L {
         );
   }
 
+  String get ask_ai_setup_title {
+    return message('ask_ai_setup_title') ??
+        Intl.message(
+          'Set up Ask AI',
+          name: 'ask_ai_setup_title',
+          desc: 'Ask AI setup prompt title',
+          locale: localeName,
+        );
+  }
+
+  String get ask_ai_setup_subtitle {
+    return message('ask_ai_setup_subtitle') ??
+        Intl.message(
+          'Add an API key for an OpenAI-compatible provider to ask questions about this episode.',
+          name: 'ask_ai_setup_subtitle',
+          desc: 'Ask AI setup prompt subtitle shown when no AI provider is configured',
+          locale: localeName,
+        );
+  }
+
+  String get ask_ai_setup_button {
+    return message('ask_ai_setup_button') ??
+        Intl.message(
+          'Add API key',
+          name: 'ask_ai_setup_button',
+          desc: 'Button which opens the AI chat settings',
+          locale: localeName,
+        );
+  }
+
   String get ask_ai_suggestion_summarize {
     return message('ask_ai_suggestion_summarize') ??
         Intl.message(
