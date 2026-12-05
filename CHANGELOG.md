@@ -1,3 +1,9 @@
+## 1.4.9
+
+- Ask AI no longer answers with canned demo replies when no AI provider
+  is set up. It now shows a prompt with a button to add an API key, and
+  the chat appears once a key is set.
+
 ## 1.4.8
 
 - Redesign the podcast page: the artwork is now a compact header beside
