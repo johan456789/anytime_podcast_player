@@ -1,11 +1,12 @@
 import 'package:anytime/bloc/settings/settings_bloc.dart';
 import 'package:anytime/l10n/L.dart';
+import 'package:anytime/services/ai/settings_ai_chat_service.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 /// Settings for the AI chat assistant: an OpenAI compatible endpoint, API key
-/// and model. When no API key is configured the assistant runs in demo mode
-/// using the built in mock service.
+/// and model. When no API key is configured development builds run the
+/// assistant in demo mode using the built in mock service.
 class AiChatSettingsWidget extends StatefulWidget {
   const AiChatSettingsWidget({super.key});
 
@@ -50,7 +51,8 @@ class _AiChatSettingsWidgetState extends State<AiChatSettingsWidget> {
 
     return Column(
       children: [
-        if (settingsBloc.currentSettings.aiChatApiKey.isEmpty || settingsBloc.currentSettings.aiChatEndpoint.isEmpty)
+        if (aiChatDemoModeEnabled &&
+            (settingsBloc.currentSettings.aiChatApiKey.isEmpty || settingsBloc.currentSettings.aiChatEndpoint.isEmpty))
           Padding(
             padding: const EdgeInsets.only(left: 16.0, right: 16.0),
             child: Align(

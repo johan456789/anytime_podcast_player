@@ -708,6 +708,24 @@
     "type": "text",
     "placeholders": {}
   },
+  "ask_ai_setup_title": "Set up Ask AI",
+  "@ask_ai_setup_title": {
+    "description": "Ask AI setup prompt title",
+    "type": "text",
+    "placeholders": {}
+  },
+  "ask_ai_setup_subtitle": "Add an API key for an OpenAI-compatible provider to ask questions about this episode.",
+  "@ask_ai_setup_subtitle": {
+    "description": "Ask AI setup prompt subtitle shown when no AI provider is configured",
+    "type": "text",
+    "placeholders": {}
+  },
+  "ask_ai_setup_button": "Add API key",
+  "@ask_ai_setup_button": {
+    "description": "Button which opens the AI chat settings",
+    "type": "text",
+    "placeholders": {}
+  },
   "ask_ai_suggestion_summarize": "Summarize this episode",
   "@ask_ai_suggestion_summarize": {
     "description": "AI chat suggestion chip",

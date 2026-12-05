@@ -418,5 +418,19 @@ void main() {
 
       expect(reply, contains('2:07'));
     });
+
+    test('is unavailable without a provider when demo mode is off', () async {
+      final service = SettingsAiChatService(MockSettingsService(), demoModeEnabled: false);
+
+      expect(service.isAvailable, isFalse);
+      await expectLater(service.send(_request()), emitsError(isA<StateError>()));
+    });
+
+    test('is available once configured even when demo mode is off', () {
+      final mock = MockSettingsService()..aiChatApiKey = 'sk-test';
+      final service = SettingsAiChatService(mock, demoModeEnabled: false);
+
+      expect(service.isAvailable, isTrue);
+    });
   });
 }

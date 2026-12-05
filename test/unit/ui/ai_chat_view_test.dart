@@ -113,6 +113,14 @@ class _FakeChatService extends AiChatService {
   }
 }
 
+class _UnavailableChatService extends AiChatService {
+  @override
+  bool get isAvailable => false;
+
+  @override
+  Stream<String> send(AiChatRequest request) => const Stream<String>.empty();
+}
+
 class _FakePlaybackSource extends AiChatPlaybackSource {
   @override
   Episode? get currentEpisode => Episode(
@@ -196,6 +204,20 @@ void main() {
     aiChatBloc.dispose();
     audioBloc.dispose();
     audioPlayerService.disposeService();
+  });
+
+  group('AiChatView without an AI provider', () {
+    testWidgets('shows the setup prompt instead of the chat', (tester) async {
+      aiChatBloc.dispose();
+      aiChatBloc = AiChatBloc(aiChatService: _UnavailableChatService(), playbackSource: _FakePlaybackSource());
+
+      await pumpChat(tester);
+
+      expect(find.text('Set up Ask AI'), findsOneWidget);
+      expect(find.text('Add API key'), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
+      expect(aiChatBloc.ask('hello'), isFalse);
+    });
   });
 
   group('AiChatView input visibility', () {
