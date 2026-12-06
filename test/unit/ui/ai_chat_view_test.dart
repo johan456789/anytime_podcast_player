@@ -276,6 +276,27 @@ void main() {
       expect(tester.getSize(find.byType(TextField)).height, cappedHeight);
     });
 
+    testWidgets('long input stays within a short viewport with the keyboard open', (tester) async {
+      // Landscape phone: 360 logical pixels high, most of it taken by the keyboard.
+      tester.view.physicalSize = const Size(1440.0, 720.0);
+      tester.view.devicePixelRatio = 2.0;
+      addTearDown(tester.view.reset);
+
+      const keyboardHeight = 200.0;
+
+      await pumpChat(tester, viewInsets: const EdgeInsets.only(bottom: keyboardHeight));
+
+      await tester.enterText(find.byType(TextField), 'A very long question that keeps going and going. ' * 40);
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+
+      final inputRect = tester.getRect(find.byType(TextField));
+
+      expect(inputRect.top, greaterThanOrEqualTo(0.0));
+      expect(inputRect.bottom, lessThanOrEqualTo(360.0 - keyboardHeight));
+    });
+
     testWidgets('keyboard keeps its send action while wrapping', (tester) async {
       await pumpChat(tester);
 
