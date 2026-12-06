@@ -1,3 +1,8 @@
+## 1.4.10
+
+- Fix the player screen opened from a podcast page being drawn under
+  the status bar, which hid the playback controls.
+
 ## 1.4.9
 
 - Ask AI no longer answers with canned demo replies when no AI provider
