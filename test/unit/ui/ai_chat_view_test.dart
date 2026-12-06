@@ -251,6 +251,40 @@ void main() {
     });
   });
 
+  group('AiChatView input wrapping', () {
+    testWidgets('long input wraps onto multiple lines and stops growing at a cap', (tester) async {
+      await pumpChat(tester);
+
+      final singleLineHeight = tester.getSize(find.byType(TextField)).height;
+
+      await tester.enterText(
+          find.byType(TextField), 'What is the indirect obj, direct obj, verb sentence structure? ' * 2);
+      await tester.pumpAndSettle();
+
+      final wrappedHeight = tester.getSize(find.byType(TextField)).height;
+      expect(wrappedHeight, greaterThan(singleLineHeight));
+
+      await tester.enterText(find.byType(TextField), 'A very long question that keeps going and going. ' * 30);
+      await tester.pumpAndSettle();
+
+      final cappedHeight = tester.getSize(find.byType(TextField)).height;
+      expect(cappedHeight, greaterThan(wrappedHeight));
+
+      await tester.enterText(find.byType(TextField), 'A very long question that keeps going and going. ' * 60);
+      await tester.pumpAndSettle();
+
+      expect(tester.getSize(find.byType(TextField)).height, cappedHeight);
+    });
+
+    testWidgets('keyboard keeps its send action while wrapping', (tester) async {
+      await pumpChat(tester);
+
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.textInputAction, TextInputAction.send);
+      expect(field.maxLines, greaterThan(1));
+    });
+  });
+
   group('AiChatView scroll position across keyboard changes', () {
     ScrollPosition listPosition(WidgetTester tester) {
       return tester
