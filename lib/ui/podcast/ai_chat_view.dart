@@ -381,11 +381,17 @@ class _AiChatViewState extends State<AiChatView> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16.0, 8.0, 16.0, 16.0),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           Expanded(
             child: TextField(
               controller: _textController,
               enabled: !state.busy,
+              // Wrap long input onto multiple lines (growing up to a cap, then
+              // scrolling) while keeping the keyboard's send action.
+              keyboardType: TextInputType.text,
+              minLines: 1,
+              maxLines: 6,
               textInputAction: TextInputAction.send,
               onSubmitted: (_) => _send(),
               decoration: InputDecoration(
