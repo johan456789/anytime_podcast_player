@@ -1,3 +1,10 @@
+## 1.4.11
+
+- Long questions in Ask AI now wrap onto several lines instead of
+  scrolling sideways out of view.
+- Switching away from the Ask AI tab in the player now hides the
+  keyboard.
+
 ## 1.4.10
 
 - Fix the player screen opened from a podcast page being drawn under
