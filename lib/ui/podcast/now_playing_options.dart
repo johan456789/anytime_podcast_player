@@ -10,6 +10,7 @@ import 'package:anytime/state/queue_event_state.dart';
 import 'package:anytime/ui/podcast/ai_chat_view.dart';
 import 'package:anytime/ui/podcast/transcript_view.dart';
 import 'package:anytime/ui/podcast/up_next_view.dart';
+import 'package:anytime/ui/widgets/dismiss_keyboard_on_tab_change.dart';
 import 'package:anytime/ui/widgets/slider_handle.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -276,7 +277,7 @@ class _NowPlayingOptionsSelectorState extends State<NowPlayingOptionsSelector> {
                       ),
                       const Padding(padding: EdgeInsets.only(bottom: NowPlayingOptionsSelector._tabContentTopPadding)),
                       const Expanded(
-                        child: _DismissKeyboardOnTabChange(
+                        child: DismissKeyboardOnTabChange(
                           child: TabBarView(
                             children: [
                               UpNextView(),
@@ -420,7 +421,7 @@ class _NowPlayingOptionsSelectorWideState extends State<NowPlayingOptionsSelecto
                         }),
                   ),
                   const Expanded(
-                    child: _DismissKeyboardOnTabChange(
+                    child: DismissKeyboardOnTabChange(
                       child: TabBarView(
                         children: [
                           UpNextView(),
@@ -438,63 +439,4 @@ class _NowPlayingOptionsSelectorWideState extends State<NowPlayingOptionsSelecto
       }),
     );
   }
-}
-
-/// Dismisses the keyboard as soon as the user starts moving between tabs,
-/// whether by swiping the [TabBarView] or tapping a tab.
-///
-/// Without this, a text field in one tab (such as the Ask AI input or the
-/// transcript search box) keeps focus after its tab is swiped away, leaving
-/// the keyboard covering the newly selected tab.
-class _DismissKeyboardOnTabChange extends StatefulWidget {
-  final Widget child;
-
-  const _DismissKeyboardOnTabChange({required this.child});
-
-  @override
-  State<_DismissKeyboardOnTabChange> createState() => _DismissKeyboardOnTabChangeState();
-}
-
-class _DismissKeyboardOnTabChangeState extends State<_DismissKeyboardOnTabChange> {
-  TabController? _controller;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-
-    final controller = DefaultTabController.of(context);
-
-    if (controller != _controller) {
-      _controller?.animation?.removeListener(_onTabAnimation);
-      _controller = controller;
-      _controller?.animation?.addListener(_onTabAnimation);
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller?.animation?.removeListener(_onTabAnimation);
-    super.dispose();
-  }
-
-  void _onTabAnimation() {
-    final controller = _controller;
-
-    if (controller == null) {
-      return;
-    }
-
-    final moving = controller.indexIsChanging || controller.animation!.value != controller.index.toDouble();
-
-    if (moving) {
-      final focus = FocusManager.instance.primaryFocus;
-
-      if (focus != null && focus.hasPrimaryFocus && focus.context != null) {
-        focus.unfocus();
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => widget.child;
 }
