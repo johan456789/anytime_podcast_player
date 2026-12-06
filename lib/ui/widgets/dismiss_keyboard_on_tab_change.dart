@@ -51,10 +51,14 @@ class _DismissKeyboardOnTabChangeState extends State<DismissKeyboardOnTabChange>
     final moving = controller.indexIsChanging || controller.animation!.value != controller.index.toDouble();
 
     if (moving) {
-      final focus = FocusManager.instance.primaryFocus;
+      final focusContext = FocusManager.instance.primaryFocus?.context;
 
-      if (focus != null && focus.hasPrimaryFocus && focus.context != null) {
-        focus.unfocus();
+      // Only drop focus from a text field inside the tab pages. Anything else,
+      // such as a tab focused for hardware keyboard navigation, keeps focus.
+      if (focusContext != null &&
+          focusContext.findAncestorWidgetOfExactType<EditableText>() != null &&
+          focusContext.findAncestorStateOfType<_DismissKeyboardOnTabChangeState>() == this) {
+        FocusManager.instance.primaryFocus!.unfocus();
       }
     }
   }

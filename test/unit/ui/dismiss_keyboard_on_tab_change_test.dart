@@ -4,6 +4,7 @@
 
 import 'package:anytime/ui/widgets/dismiss_keyboard_on_tab_change.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -73,5 +74,20 @@ void main() {
 
     expect(fieldHasFocus(tester), isTrue);
     expect(tester.testTextInput.isVisible, isTrue);
+  });
+
+  testWidgets('a focused tab keeps focus when it changes tabs', (tester) async {
+    await tester.pumpWidget(harness());
+
+    final tabFocus = Focus.of(tester.element(find.text('TRANSCRIPT')));
+    tabFocus.requestFocus();
+    await tester.pump();
+    expect(tabFocus.hasPrimaryFocus, isTrue);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+
+    expect(find.text('transcript'), findsOneWidget);
+    expect(tabFocus.hasPrimaryFocus, isTrue);
   });
 }
