@@ -56,6 +56,33 @@ void main() {
     await captureTo(tester, 'demo/screenshots/details-player-bar-scrolled-dark.png');
   });
 
+  testWidgets('now playing opened from the details page mini player starts below the status bar', (tester) async {
+    tester.view.padding = const FakeViewPadding(top: 141.0);
+    addTearDown(tester.view.resetPadding);
+
+    await pumpPodcastDetails(
+      tester,
+      theme: Themes.darkTheme().themeData,
+      podcast: fixturePodcast(fixtureEpisodes(count: 3)),
+      onReady: (audioPlayerService) {
+        audioPlayerService.emitPlayback(episode: fixtureEpisode());
+      },
+    );
+
+    // The mini player sits in the Scaffold's bottomNavigationBar slot, where
+    // the top inset is removed; the sheet must still clear the status bar.
+    await tester.tap(find.byKey(const Key('miniplayergesture')));
+    // The tap handler awaits a real stream subscription cancel first.
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    final sheetTop = tester.getTopLeft(find.byType(BottomSheet)).dy;
+
+    expect(sheetTop, greaterThanOrEqualTo(141.0 / tester.view.devicePixelRatio));
+  });
+
   testWidgets(
       'without playback the mini player collapses and only the navigation bar remains, light theme (screenshot)',
       (tester) async {

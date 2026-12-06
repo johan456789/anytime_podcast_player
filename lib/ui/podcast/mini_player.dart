@@ -74,7 +74,6 @@ class _MiniPlayerBuilderState extends State<_MiniPlayerBuilder> with SingleTicke
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final audioBloc = Provider.of<AudioBloc>(context, listen: false);
-    final padding = MediaQuery.paddingOf(context);
     final placeholderBuilder = PlaceholderBuilder.of(context);
 
     return Dismissible(
@@ -99,12 +98,10 @@ class _MiniPlayerBuilderState extends State<_MiniPlayerBuilder> with SingleTicke
               context: context,
               routeSettings: const RouteSettings(name: 'nowplaying'),
               isScrollControlled: true,
-              builder: (BuildContext modalContext) {
-                return Padding(
-                  padding: EdgeInsets.only(top: padding.top),
-                  child: const NowPlaying(),
-                );
-              },
+              // Inset from the route's own MediaQuery, not this widget's: inside a
+              // Scaffold's bottomNavigationBar slot the top padding is already removed.
+              useSafeArea: true,
+              builder: (BuildContext modalContext) => const NowPlaying(),
             ).then((_) {
               _audioStateListener();
             });
