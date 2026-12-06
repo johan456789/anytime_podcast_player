@@ -140,14 +140,16 @@ class _AiChatViewState extends State<AiChatView> {
             /// covered, plus the display padding for layouts which sit above
             /// the navigation bar without a [SafeArea] above the sheet.
             padding: EdgeInsets.only(bottom: bottomInset),
-            child: Column(
-              children: [
-                Expanded(
-                  child: state.messages.isEmpty ? _buildSuggestions(context) : _buildMessages(context, state),
-                ),
-                _buildContextRow(context, state),
-                _buildInputRow(context, state),
-              ],
+            child: LayoutBuilder(
+              builder: (context, constraints) => Column(
+                children: [
+                  Expanded(
+                    child: state.messages.isEmpty ? _buildSuggestions(context) : _buildMessages(context, state),
+                  ),
+                  _buildContextRow(context, state),
+                  _buildInputRow(context, state, constraints.maxHeight),
+                ],
+              ),
             ),
           );
         });
@@ -373,23 +375,61 @@ class _AiChatViewState extends State<AiChatView> {
     );
   }
 
-  Widget _buildInputRow(BuildContext context, AiChatState state) {
+  /// The most lines the input grows to before it scrolls internally.
+  static const _maxInputLines = 6;
+
+  /// Fraction of the chat pane the input may take up; keeps the input and
+  /// send button on screen in short viewports, such as landscape with the
+  /// keyboard open.
+  static const _maxInputHeightFraction = 0.5;
+
+  static const _inputPadding = EdgeInsets.fromLTRB(16.0, 8.0, 16.0, 16.0);
+  static const _inputContentPadding = EdgeInsets.symmetric(horizontal: 16.0, vertical: 14.0);
+
+  /// Caps the input's line count so the row fits in [availableHeight].
+  int _inputMaxLines(BuildContext context, double availableHeight) {
+    if (!availableHeight.isFinite) {
+      return _maxInputLines;
+    }
+
+    final style = Theme.of(context).textTheme.titleMedium;
+    final painter = TextPainter(
+      text: TextSpan(text: ' ', style: style),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final lineHeight = painter.height;
+    painter.dispose();
+
+    final chrome = _inputPadding.vertical + _inputContentPadding.vertical;
+    final lines = ((availableHeight * _maxInputHeightFraction - chrome) / lineHeight).floor();
+
+    return lines.clamp(1, _maxInputLines);
+  }
+
+  Widget _buildInputRow(BuildContext context, AiChatState state, double availableHeight) {
     final theme = Theme.of(context);
     final l = L.of(context)!;
     final aiChatBloc = Provider.of<AiChatBloc>(context, listen: false);
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16.0, 8.0, 16.0, 16.0),
+      padding: _inputPadding,
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           Expanded(
             child: TextField(
               controller: _textController,
               enabled: !state.busy,
+              // Wrap long input onto multiple lines (growing up to a cap, then
+              // scrolling) while keeping the keyboard's send action.
+              keyboardType: TextInputType.text,
+              minLines: 1,
+              maxLines: _inputMaxLines(context, availableHeight),
               textInputAction: TextInputAction.send,
               onSubmitted: (_) => _send(),
               decoration: InputDecoration(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 14.0),
+                contentPadding: _inputContentPadding,
                 isDense: true,
                 filled: true,
                 border: const OutlineInputBorder(
