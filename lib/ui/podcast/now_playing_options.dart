@@ -10,6 +10,7 @@ import 'package:anytime/state/queue_event_state.dart';
 import 'package:anytime/ui/podcast/ai_chat_view.dart';
 import 'package:anytime/ui/podcast/transcript_view.dart';
 import 'package:anytime/ui/podcast/up_next_view.dart';
+import 'package:anytime/ui/widgets/dismiss_keyboard_on_tab_change.dart';
 import 'package:anytime/ui/widgets/slider_handle.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -276,12 +277,14 @@ class _NowPlayingOptionsSelectorState extends State<NowPlayingOptionsSelector> {
                       ),
                       const Padding(padding: EdgeInsets.only(bottom: NowPlayingOptionsSelector._tabContentTopPadding)),
                       const Expanded(
-                        child: TabBarView(
-                          children: [
-                            UpNextView(),
-                            TranscriptView(),
-                            AiChatView(),
-                          ],
+                        child: DismissKeyboardOnTabChange(
+                          child: TabBarView(
+                            children: [
+                              UpNextView(),
+                              TranscriptView(),
+                              AiChatView(),
+                            ],
+                          ),
                         ),
                       ),
                     ],
@@ -418,12 +421,14 @@ class _NowPlayingOptionsSelectorWideState extends State<NowPlayingOptionsSelecto
                         }),
                   ),
                   const Expanded(
-                    child: TabBarView(
-                      children: [
-                        UpNextView(),
-                        TranscriptView(),
-                        AiChatView(),
-                      ],
+                    child: DismissKeyboardOnTabChange(
+                      child: TabBarView(
+                        children: [
+                          UpNextView(),
+                          TranscriptView(),
+                          AiChatView(),
+                        ],
+                      ),
                     ),
                   ),
                 ],
