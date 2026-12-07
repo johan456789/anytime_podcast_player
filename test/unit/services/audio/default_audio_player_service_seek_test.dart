@@ -72,6 +72,15 @@ void main() {
       expect(service.playPosition.value.position, const Duration(minutes: 30));
     });
 
+    test('an unknown (zero) duration does not clamp seeks', () async {
+      handler.mediaItem.add(handler.mediaItem.value!.copyWith(duration: Duration.zero));
+
+      final position = await nextPosition(service.fastForward);
+
+      expect(handler.seeks, [const Duration(minutes: 4, seconds: 40)]);
+      expect(position, const Duration(minutes: 4, seconds: 40));
+    });
+
     test('rewind clamps to the start', () async {
       await handler.seek(const Duration(seconds: 4));
       handler.seeks.clear();

@@ -301,11 +301,13 @@ class DefaultAudioPlayerService extends AudioPlayerService {
     var duration = currentMediaItem?.duration ?? const Duration(seconds: 1);
 
     // Keep the seek within the episode (e.g. a fast-forward near the end) when
-    // its length is known, so no unreachable position is broadcast.
+    // its length is known, so no unreachable position is broadcast. A missing
+    // or zero duration means the length is unknown: do not clamp to it.
     var p = target < Duration.zero ? Duration.zero : target;
+    var knownDuration = currentMediaItem?.duration;
 
-    if (currentMediaItem?.duration != null && p > duration) {
-      p = duration;
+    if (knownDuration != null && knownDuration > Duration.zero && p > knownDuration) {
+      p = knownDuration;
     }
 
     // Pause the ticker whilst we seek to prevent jumpy UI.
