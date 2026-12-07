@@ -61,6 +61,17 @@ void main() {
       expect(position, const Duration(minutes: 4, seconds: 40));
     });
 
+    test('fast forward clamps to the end', () async {
+      await handler.seek(const Duration(minutes: 29, seconds: 50));
+      handler.seeks.clear();
+
+      final position = await nextPosition(service.fastForward);
+
+      expect(handler.seeks, [const Duration(minutes: 30)]);
+      expect(position, const Duration(minutes: 30));
+      expect(service.playPosition.value.position, const Duration(minutes: 30));
+    });
+
     test('rewind clamps to the start', () async {
       await handler.seek(const Duration(seconds: 4));
       handler.seeks.clear();

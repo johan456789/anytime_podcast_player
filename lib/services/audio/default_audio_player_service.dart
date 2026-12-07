@@ -296,9 +296,17 @@ class DefaultAudioPlayerService extends AudioPlayerService {
   /// so without this, listeners such as the transcript and progress bar
   /// would not reflect a seek (scrub, rewind or fast-forward) until playback
   /// resumed.
-  Future<void> _seekTo(Duration p) async {
+  Future<void> _seekTo(Duration target) async {
     var currentMediaItem = _audioHandler.mediaItem.value;
     var duration = currentMediaItem?.duration ?? const Duration(seconds: 1);
+
+    // Keep the seek within the episode (e.g. a fast-forward near the end) when
+    // its length is known, so no unreachable position is broadcast.
+    var p = target < Duration.zero ? Duration.zero : target;
+
+    if (currentMediaItem?.duration != null && p > duration) {
+      p = duration;
+    }
 
     // Pause the ticker whilst we seek to prevent jumpy UI.
     _positionSubscription?.pause();
