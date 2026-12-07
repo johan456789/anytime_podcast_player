@@ -1,3 +1,10 @@
+## 1.4.12
+
+- Skipping forward or back while paused now updates the transcript
+  position and progress bar right away.
+- Skipping past the end of an episode no longer seeks beyond its
+  length.
+
 ## 1.4.11
 
 - Long questions in Ask AI now wrap onto several lines instead of
