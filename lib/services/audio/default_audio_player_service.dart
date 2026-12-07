@@ -25,6 +25,7 @@ import 'package:anytime/state/queue_event_state.dart';
 import 'package:anytime/state/transcript_state_event.dart';
 import 'package:audio_service/audio_service.dart';
 import 'package:collection/collection.dart';
+import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:logging/logging.dart';
 import 'package:mp3_info/mp3_info.dart';
@@ -123,6 +124,20 @@ class DefaultAudioPlayerService extends AudioPlayerService {
       _handleAudioServiceTransitions();
       _loadQueue();
     });
+  }
+
+  /// Builds the service around an existing [audioHandler] instead of starting
+  /// the platform audio service, so tests can drive it with a fake handler.
+  @visibleForTesting
+  DefaultAudioPlayerService.withAudioHandler({
+    required this.repository,
+    required this.settingsService,
+    required this.podcastService,
+    required AudioHandler audioHandler,
+  }) {
+    _audioHandler = audioHandler;
+    _initialised = true;
+    _handleAudioServiceTransitions();
   }
 
   @override
@@ -261,34 +276,68 @@ class DefaultAudioPlayerService extends AudioPlayerService {
   }
 
   @override
-  Future<void> rewind() => _audioHandler.rewind();
+  Future<void> rewind() async {
+    final target = _DefaultAudioPlayerHandler.rewindTarget(_audioHandler.playbackState.value.position);
+
+    if (target != null) {
+      await _seekTo(target);
+    }
+  }
 
   @override
-  Future<void> fastForward() => _audioHandler.fastForward();
+  Future<void> fastForward() =>
+      _seekTo(_DefaultAudioPlayerHandler.fastForwardTarget(_audioHandler.playbackState.value.position));
 
   @override
-  Future<void> seek({required int position}) async {
+  Future<void> seek({required int position}) => _seekTo(Duration(seconds: position));
+
+  /// Seeks to [p], broadcasting the new position immediately rather than
+  /// waiting for the position ticker. The ticker does not run while paused,
+  /// so without this, listeners such as the transcript and progress bar
+  /// would not reflect a seek (scrub, rewind or fast-forward) until playback
+  /// resumed.
+  Future<void> _seekTo(Duration target) async {
     var currentMediaItem = _audioHandler.mediaItem.value;
     var duration = currentMediaItem?.duration ?? const Duration(seconds: 1);
-    var p = Duration(seconds: position);
-    var complete = p.inSeconds > 0 ? (duration.inSeconds / p.inSeconds) * 100 : 0;
+
+    // Keep the seek within the episode (e.g. a fast-forward near the end) when
+    // its length is known, so no unreachable position is broadcast. A missing
+    // or zero duration means the length is unknown: do not clamp to it.
+    var p = target < Duration.zero ? Duration.zero : target;
+    var knownDuration = currentMediaItem?.duration;
+
+    if (knownDuration != null && knownDuration > Duration.zero && p > knownDuration) {
+      p = knownDuration;
+    }
 
     // Pause the ticker whilst we seek to prevent jumpy UI.
     _positionSubscription?.pause();
 
     _updateChapter(p.inSeconds, duration.inSeconds);
 
+    _broadcastSeekPosition(p, duration, buffering: true);
+
+    await _audioHandler.seek(p);
+
+    if (_positionSubscription == null) {
+      // Paused: no ticker will follow up, so clear the buffering flag here or
+      // controls that wait on it (e.g. the position slider) stay disabled.
+      _broadcastSeekPosition(p, duration, buffering: false);
+    } else {
+      _positionSubscription!.resume();
+    }
+  }
+
+  void _broadcastSeekPosition(Duration p, Duration duration, {required bool buffering}) {
+    var complete = p.inSeconds > 0 ? (duration.inSeconds / p.inSeconds) * 100 : 0;
+
     _playPosition.add(PositionState(
       position: p,
       length: duration,
       percentage: complete.toInt(),
       episode: _currentEpisode,
-      buffering: true,
+      buffering: buffering,
     ));
-
-    await _audioHandler.seek(Duration(seconds: position));
-
-    _positionSubscription?.resume();
   }
 
   @override
@@ -1067,12 +1116,23 @@ class _DefaultAudioPlayerHandler extends BaseAudioHandler with SeekHandler {
     await super.stop();
   }
 
-  @override
-  Future<void> fastForward() async {
-    var forwardPosition = _player.position.inMilliseconds;
+  /// The position a fast-forward from [current] lands on.
+  static Duration fastForwardTarget(Duration current) => current + const Duration(milliseconds: fastForwardMillis);
 
-    await _player.seek(Duration(milliseconds: forwardPosition + fastForwardMillis));
+  /// The position a rewind from [current] lands on (never before the start),
+  /// or null when already at the start and there is nothing to do.
+  static Duration? rewindTarget(Duration current) {
+    if (current <= Duration.zero) {
+      return null;
+    }
+
+    final target = current - const Duration(milliseconds: rewindMillis);
+
+    return target < Duration.zero ? Duration.zero : target;
   }
+
+  @override
+  Future<void> fastForward() => _player.seek(fastForwardTarget(_player.position));
 
   @override
   Future<void> skipToNext() => fastForward();
@@ -1087,16 +1147,10 @@ class _DefaultAudioPlayerHandler extends BaseAudioHandler with SeekHandler {
 
   @override
   Future<void> rewind() async {
-    var rewindPosition = _player.position.inMilliseconds;
+    final target = rewindTarget(_player.position);
 
-    if (rewindPosition > 0) {
-      rewindPosition -= rewindMillis;
-
-      if (rewindPosition < 0) {
-        rewindPosition = 0;
-      }
-
-      await _player.seek(Duration(milliseconds: rewindPosition));
+    if (target != null) {
+      await _player.seek(target);
     }
   }
 
